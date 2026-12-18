@@ -1,0 +1,38 @@
+name: sync-project
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/sync-project.yml'
+permissions:
+  contents: write
+jobs:
+  sync:
+    if: "!contains(github.event.head_commit.message, '清理临时同步工作流')"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download and commit project files
+        run: |
+          mkdir -p core scripts web examples workspace docs
+          curl -fsSL "https://aka.doubaocdn.com/s/WjpOnLccbx" -o ".gitignore"
+          curl -fsSL "https://aka.doubaocdn.com/s/gjRe4nyI7b" -o "启动.bat"
+          curl -fsSL "https://aka.doubaocdn.com/s/XTrOAIaJzv" -o "app.py"
+          curl -fsSL "https://aka.doubaocdn.com/s/4CGdHVq89b" -o "README.md"
+          curl -fsSL "https://aka.doubaocdn.com/s/UU1RQUostK" -o "core/__init__.py"
+          curl -fsSL "https://aka.doubaocdn.com/s/AEUuC6uJxD" -o "core/check.py"
+          curl -fsSL "https://aka.doubaocdn.com/s/FxrqAhtjVm" -o "core/store.py"
+          curl -fsSL "https://aka.doubaocdn.com/s/PX2zruvBaq" -o "examples/示例清单.txt"
+          curl -fsSL "https://aka.doubaocdn.com/s/Aj3mFqEArf" -o "scripts/blender_inspect.py"
+          curl -fsSL "https://aka.doubaocdn.com/s/XI7lwAjU1H" -o "scripts/check_assets.py"
+          curl -fsSL "https://aka.doubaocdn.com/s/GfIi2ITTJb" -o "web/index.html"
+          curl -fsSL "https://aka.doubaocdn.com/s/iPFDMYarGb" -o "workspace/project.json"
+          curl -fsSL "https://aka.doubaocdn.com/s/Yc9a2RDj6U" -o "docs/screenshot-req.png"
+          curl -fsSL "https://aka.doubaocdn.com/s/KXVgsrFn5k" -o "docs/screenshot-assets.png"
+          curl -fsSL "https://aka.doubaocdn.com/s/RsUjsz85uY" -o "docs/screenshot-check.png"
+          curl -fsSL "https://aka.doubaocdn.com/s/aPDCGigXMO" -o "docs/screenshot-quota.png"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "feat: add AssetPrep workbench v1.1" || echo "nothing to commit"
+          git push
