@@ -1,0 +1,979 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AssetPrep · 仿真场景资产筹备工作台</title>
+<style>
+:root{
+  --bg:#f4f6f7; --card:#ffffff; --ink:#1c2321; --muted:#6b7676; --line:#e3e8e6;
+  --accent:#2f6f5e; --accent-dark:#245649; --accent-soft:#e7f1ed; --accent-line:#c5ddd4;
+  --ok:#15803d; --ok-bg:#e8f5ec; --warn:#a15c07; --warn-bg:#fdf1df; --bad:#b42318; --bad-bg:#fdecea;
+  --radius:14px; --shadow:0 1px 2px rgba(20,40,35,.04), 0 6px 18px rgba(20,40,35,.045);
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{font-family:"PingFang SC","Microsoft YaHei","Hiragino Sans GB","Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.55;-webkit-font-smoothing:antialiased}
+a{color:var(--accent);text-decoration:none}
+.topbar{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.94);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.topbar-inner{max-width:1320px;margin:0 auto;padding:12px 28px;display:flex;align-items:center;gap:26px}
+.brand{display:flex;align-items:center;gap:11px;min-width:250px}
+.logo{width:36px;height:36px;border-radius:10px;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;letter-spacing:.5px;font-size:13px}
+.brand h1{font-size:15.5px;margin:0;font-weight:650;letter-spacing:-.2px}
+.brand small{display:block;color:var(--muted);font-size:11.5px;font-weight:400;margin-top:1px}
+.tabs{display:flex;gap:4px;background:#eef2f1;padding:4px;border-radius:11px}
+.tab{padding:7px 14px;border-radius:8px;font-size:13px;color:#526060;font-weight:520;white-space:nowrap}
+.tab:hover{color:var(--ink)}
+.tab.active{background:#fff;color:var(--accent-dark);box-shadow:0 1px 3px rgba(0,0,0,.08);font-weight:640}
+.topbar-right{margin-left:auto;display:flex;align-items:center;gap:12px}
+.ghost-link{font-size:12px;color:var(--muted);cursor:pointer;border:none;background:none;padding:4px}
+.ghost-link:hover{color:var(--bad)}
+.wrap{max-width:1320px;margin:0 auto;padding:22px 28px 70px}
+.page{display:none}
+.page.active{display:block;animation:fade .18s ease}
+@keyframes fade{from{opacity:.4;transform:translateY(3px)}to{opacity:1;transform:none}}
+.page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:16px;flex-wrap:wrap}
+.page-head h2{margin:0;font-size:20px;font-weight:660;letter-spacing:-.3px}
+.page-head p{margin:3px 0 0;color:var(--muted);font-size:13px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px 20px}
+.card h3{margin:0 0 12px;font-size:14.5px;font-weight:650}
+.card .sub{color:var(--muted);font-size:12.5px;margin:-6px 0 12px}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}
+.grid-import{display:grid;grid-template-columns:350px minmax(0,1fr);gap:18px;align-items:start}
+.stack{display:flex;flex-direction:column;gap:16px}
+.stat-row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+.stat{background:#fff;border:1px solid var(--line);border-radius:12px;padding:13px 15px;box-shadow:var(--shadow)}
+.stat .k{font-size:12px;color:var(--muted)}
+.stat .v{font-size:22px;font-weight:680;margin-top:2px;letter-spacing:-.5px}
+.stat .v small{font-size:12px;color:var(--muted);font-weight:500;margin-left:3px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:9px;padding:8px 13px;font-size:13px;font-weight:540;cursor:pointer;font-family:inherit;white-space:nowrap;transition:background .12s,border-color .12s}
+.btn:hover{background:#f6f8f7;border-color:#cfd8d5}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.primary:hover{background:var(--accent-dark)}
+.btn.small{padding:5px 9px;font-size:12px;border-radius:7px}
+.btn.link{border:none;background:none;color:var(--muted);padding:4px 6px}
+.btn.link:hover{color:var(--bad);background:transparent}
+.btn.danger{color:var(--bad);border-color:#f1c9c3}
+.btn.danger:hover{background:var(--bad-bg)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+input,select,textarea{font-family:inherit;font-size:13px;color:var(--ink);border:1px solid #d8dfdc;border-radius:8px;padding:7px 9px;background:#fff;outline:none;width:100%}
+input:focus,select:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(47,111,94,.12)}
+textarea{resize:vertical;line-height:1.6}
+label.f{display:block;font-size:12px;color:var(--muted);margin-bottom:4px}
+.hint{font-size:12px;color:var(--muted);line-height:1.7}
+.hint code{background:#eff3f2;border-radius:4px;padding:1px 5px;font-size:11.5px;color:#33423f}
+.syntax{margin:10px 0 0;padding:10px 12px;background:#f6f8f7;border:1px dashed #d8e0dd;border-radius:9px;font-size:12px;color:#4b5a57;line-height:1.75}
+.table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:11px;background:#fff}
+table.t{width:100%;border-collapse:collapse;font-size:12.8px}
+table.t th{background:#f7f9f8;color:#4d5c59;font-weight:600;text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);white-space:nowrap;font-size:12px}
+table.t td{padding:7px 8px;border-bottom:1px solid #edf1ef;vertical-align:middle}
+table.t tr:last-child td{border-bottom:none}
+table.t tr:hover td{background:#fafcfb}
+table.t td input,table.t td select{padding:5px 7px;font-size:12.5px;border-color:transparent;background:transparent}
+table.t td select{min-width:68px}
+table.t td input:hover,table.t td select:hover{border-color:#d8dfdc;background:#fff}
+table.t td input:focus,table.t td select:focus{border-color:var(--accent);background:#fff}
+table.t td.c{text-align:center}
+table.t td.num{text-align:right}
+.w-40{width:40px}.w-56{width:54px}.w-70{width:96px}.w-90{width:108px}.w-110{width:112px}.w-150{width:150px}
+.tag{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;padding:2px 8px;border-radius:999px;font-weight:560;white-space:nowrap}
+.tag.ok{background:var(--ok-bg);color:var(--ok)}
+.tag.warn{background:var(--warn-bg);color:var(--warn)}
+.tag.bad{background:var(--bad-bg);color:var(--bad)}
+.tag.neutral{background:#eef2f1;color:#5b6a67}
+.tag.accent{background:var(--accent-soft);color:var(--accent-dark)}
+.empty{padding:26px 16px;text-align:center;color:var(--muted);font-size:13px;border:1px dashed #d9e1de;border-radius:11px;background:#fafcfb}
+.addbar{display:grid;grid-template-columns:1.5fr 64px 1fr 1fr 1fr 1fr 1fr auto;gap:7px;align-items:end;margin-bottom:12px}
+.addbar.asset{grid-template-columns:1.5fr 1fr .9fr .9fr .7fr 58px 1fr 1.2fr auto}
+.filters{display:flex;gap:9px;align-items:center;margin-bottom:12px;flex-wrap:wrap}
+.filters input,.filters select{width:auto}
+.filters .grow{flex:1;min-width:180px}
+.muted{color:var(--muted)}
+.right{text-align:right}
+.mono{font-family:"Cascadia Code",Consolas,"SFMono-Regular",Menlo,monospace}
+details.acc{border:1px solid var(--line);border-radius:11px;background:#fff;overflow:hidden}
+details.acc summary{cursor:pointer;padding:12px 16px;font-weight:600;font-size:13px;list-style:none;display:flex;align-items:center;justify-content:space-between}
+details.acc summary::-webkit-details-marker{display:none}
+details.acc summary:after{content:"展开";font-size:12px;color:var(--muted);font-weight:400}
+details.acc[open] summary:after{content:"收起"}
+details.acc .acc-body{padding:0 16px 16px}
+.hero{display:flex;gap:26px;align-items:center;padding:22px 24px}
+.ring{width:124px;height:124px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;background:conic-gradient(var(--accent) calc(var(--p,0) * 1%), #e7ecea 0)}
+.ring-in{width:98px;height:98px;border-radius:50%;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.ring-in b{font-size:23px;letter-spacing:-.5px}
+.ring-in span{font-size:11px;color:var(--muted)}
+.hero-info{flex:1;min-width:0}
+.hero-info h3{margin:0 0 4px;font-size:17px}
+.hero-info .nums{color:var(--muted);font-size:13px;margin-bottom:12px}
+.hero-info .nums b{color:var(--ink);font-weight:640}
+.chips{display:flex;flex-wrap:wrap;gap:7px}
+.chip{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;font-size:12px;border:1px solid var(--line);background:#fbfcfc;color:#54625f}
+.chip.yes{background:var(--accent-soft);border-color:var(--accent-line);color:var(--accent-dark)}
+.chip.no{background:#fdf3f1;border-color:#f4d3cd;color:#9c2f21}
+.chip .dot{width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.7}
+.gap{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:#fff;margin-bottom:10px}
+.gap-head{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.gap-head b{font-size:14px}
+.gap-meta{color:var(--muted);font-size:12px;margin-left:auto;white-space:nowrap}
+.gap-issues{margin:7px 0 0;font-size:12.8px;color:#8a3b12}
+.gap-linked{margin-top:7px;display:flex;gap:6px;flex-wrap:wrap}
+.gap-prompt{margin-top:9px;background:#f6f8f7;border:1px solid #e5ebe9;border-radius:8px;padding:8px 10px;font-size:12px;color:#3f4d4a;line-height:1.6;white-space:pre-wrap}
+.acc-card{border:1px solid var(--line);border-radius:12px;padding:14px 15px;background:#fff;margin-bottom:10px}
+.acc-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.acc-top b{font-size:13.5px}
+.acc-nums{display:flex;gap:14px;font-size:12px;color:var(--muted);margin:8px 0 6px}
+.acc-nums b{color:var(--ink);font-size:13px}
+.bar{height:6px;border-radius:999px;background:#edf1ef;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent);border-radius:999px}
+.bar i.full{background:#c2771a}
+.acc-dl{margin-top:10px;padding-top:10px;border-top:1px dashed #e3e8e6;display:grid;grid-template-columns:1.4fr 56px 1fr auto;gap:6px;align-items:center}
+.quota-big{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+.quota-big b{font-size:24px;letter-spacing:-.5px}
+.gen-row{border:1px solid var(--line);border-radius:11px;padding:12px 13px;margin-bottom:9px}
+.gen-row .th{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.gen-row .th b{font-size:13.5px}
+.gen-row .tp{font-size:12px;color:#4b5a57;background:#f6f8f7;border:1px solid #e6ecea;border-radius:7px;padding:6px 9px;margin:7px 0;line-height:1.55}
+.gen-row .tf{display:flex;gap:6px;align-items:center}
+.gen-row .tf input{flex:1}
+.toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,16px);background:#1f2b28;color:#fff;padding:9px 16px;border-radius:9px;font-size:13px;opacity:0;pointer-events:none;transition:all .22s;z-index:99;max-width:80vw}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.toast.err{background:#8f2218}
+.compat td{font-size:12px;padding:8px 10px !important}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media (max-width:1050px){
+  .grid-import,.grid-2,.two-col{grid-template-columns:1fr}
+  .stat-row{grid-template-columns:repeat(2,1fr)}
+  .tabs{overflow-x:auto}
+  .topbar-inner{gap:12px;padding:10px 16px;flex-wrap:wrap}
+  .wrap{padding:16px 16px 60px}
+  .addbar,.addbar.asset{grid-template-columns:1fr 1fr}
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <div class="logo">AP</div>
+      <div>
+        <h1 id="projectName">AssetPrep 资产筹备工作台</h1>
+        <small>上级清单 → 检索下载 → 覆盖检查 → 补生成 → 分类入库</small>
+      </div>
+    </div>
+    <nav class="tabs" id="tabs">
+      <a class="tab" data-tab="req" href="#req">01 资产清单</a>
+      <a class="tab" data-tab="assets" href="#assets">02 资产库</a>
+      <a class="tab" data-tab="check" href="#check">03 覆盖与缺漏</a>
+      <a class="tab" data-tab="quota" href="#quota">04 来源与额度</a>
+    </nav>
+    <div class="topbar-right">
+      <button class="ghost-link" onclick="resetAll()">清空工作台</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <!-- ============ 01 清单 ============ -->
+  <section class="page" id="page-req">
+    <div class="page-head">
+      <div>
+        <h2>资产清单</h2>
+        <p>把上级给的清单粘进来；系统按「名称 / 数量 / 类别 / 颜色 / 材质 / 格式」拆分，并自动猜类别与颜色材质。</p>
+      </div>
+    </div>
+    <div class="grid-import">
+      <div class="stack">
+        <div class="card">
+          <h3>导入清单</h3>
+          <p class="sub">每行一条，字段用竖线 <code>|</code> 隔开。只有名称和数量也能导入。</p>
+          <textarea id="pasteBox" rows="9" placeholder="名称 | 数量 | 类别 | 颜色 | 材质 | 格式 | 备注&#10;办公桌 | 6 | 室内/家具 | 木色/黑 | 木质/金属 | blend/fbx | 工位用"></textarea>
+          <div class="btn-row" style="margin-top:10px">
+            <button class="btn primary" onclick="doImport(false)">追加导入</button>
+            <button class="btn" onclick="doImport(true)">覆盖导入</button>
+            <button class="btn" onclick="fillSample()">填入示例</button>
+          </div>
+          <div class="syntax">
+            列顺序：<b>名称 | 数量 | 类别 | 颜色 | 材质 | 格式 | 备注</b><br>
+            1. 分隔符可用竖线、Tab、逗号；<br>
+            2. 颜色、材质多个值用 <code>/</code> 或 <code>、</code> 分隔，如 <code>木色/黑</code>；<br>
+            3. 格式多个用 <code>/</code> 分隔，如 <code>blend/fbx</code>，留空按类别给默认值；<br>
+            4. 也支持自由行，如「办公椅 x8」「绿植盆栽 4盆」。
+          </div>
+        </div>
+        <div class="card">
+          <h3>手动新增一条</h3>
+          <div class="stack" style="gap:8px">
+            <div><label class="f">名称</label><input id="nq-name" placeholder="如：消防栓"></div>
+            <div class="two-col" style="gap:8px">
+              <div><label class="f">数量</label><input id="nq-qty" type="number" min="1" value="1"></div>
+              <div><label class="f">类别</label><select id="nq-cat"></select></div>
+            </div>
+            <div class="two-col" style="gap:8px">
+              <div><label class="f">颜色（/分隔）</label><input id="nq-color" placeholder="红/白"></div>
+              <div><label class="f">材质（/分隔）</label><input id="nq-mat" placeholder="金属/塑料"></div>
+            </div>
+            <div><label class="f">格式（/分隔，可留空）</label><input id="nq-fmt" placeholder="blend/fbx"></div>
+            <button class="btn" onclick="addReq()">添加条目</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="stack">
+        <div class="stat-row" id="reqStats"></div>
+        <div class="card">
+          <div class="btn-row" style="justify-content:space-between;margin-bottom:10px">
+            <h3 style="margin:0">清单明细 <span class="muted" id="reqCount" style="font-weight:400;font-size:12.5px"></span></h3>
+            <button class="btn small" onclick="go('check')">查看覆盖与缺漏 →</button>
+          </div>
+          <div id="reqTable"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 02 资产库 ============ -->
+  <section class="page" id="page-assets">
+    <div class="page-head">
+      <div>
+        <h2>资产库</h2>
+        <p>登记你找到的资产并绑定到清单条目；也可以扫描本地文件夹，按文件名、扩展名自动建库。</p>
+      </div>
+      <div class="btn-row">
+        <button class="btn" onclick="autoBind()">按名称自动绑定</button>
+        <a class="btn" href="/api/export?kind=assets">导出资产库 CSV</a>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:16px">
+      <h3>新增资产</h3>
+      <div class="addbar asset">
+        <div><label class="f">资产名称</label><input id="a-name" placeholder="如：办公桌_木纹款"></div>
+        <div><label class="f">类别</label><select id="a-cat"></select></div>
+        <div><label class="f">颜色</label><input id="a-color" placeholder="木色/黑"></div>
+        <div><label class="f">材质</label><input id="a-mat" placeholder="木质/金属"></div>
+        <div><label class="f">格式</label><select id="a-fmt"></select></div>
+        <div><label class="f">数量</label><input id="a-qty" type="number" min="1" value="1"></div>
+        <div><label class="f">来源</label><input id="a-source" placeholder="站点名 / 账号"></div>
+        <div><label class="f">归属清单条目</label><select id="a-req"></select></div>
+        <div><button class="btn primary" onclick="addAsset()">添加</button></div>
+      </div>
+      <div class="btn-row" style="border-top:1px dashed #e3e8e6;padding-top:12px">
+        <span class="hint" style="margin-right:4px">扫描本地文件夹（按扩展名识别 blend / fbx / glb / usd / obj / 贴图等）：</span>
+        <input id="scanPath" class="mono" style="flex:1;min-width:260px" placeholder="C:\Assets\scene_batch_01">
+        <button class="btn" onclick="scanFolder()">扫描并入库</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="filters">
+        <input class="grow" id="asQ" placeholder="搜索资产名称 / 颜色 / 材质 / 来源" oninput="renderAssetTable()">
+        <select id="asCat" onchange="renderAssetTable()"></select>
+        <select id="asBind" onchange="renderAssetTable()">
+          <option value="">全部归属状态</option>
+          <option value="bound">已绑定清单</option>
+          <option value="free">未绑定</option>
+        </select>
+        <span class="muted" id="assetCount"></span>
+      </div>
+      <div id="assetTable"></div>
+    </div>
+
+    <details class="acc" style="margin-top:16px">
+      <summary>格式兼容速查：Blender / UE5 / Unity / Godot 分别能吃什么格式</summary>
+      <div class="acc-body" id="compatTable"></div>
+    </details>
+  </section>
+
+  <!-- ============ 03 覆盖与缺漏 ============ -->
+  <section class="page" id="page-check">
+    <div class="page-head">
+      <div>
+        <h2>覆盖与缺漏</h2>
+        <p>按数量、颜色、材质、格式四项检查每个清单条目：全部达标才算「已覆盖」，有资产但不达标算「部分」，没资产算「缺漏」。</p>
+      </div>
+      <div class="btn-row">
+        <a class="btn" href="/api/export?kind=missing">导出缺漏清单 CSV</a>
+        <a class="btn" href="/api/export?kind=summary">导出汇总 CSV</a>
+      </div>
+    </div>
+    <div class="card hero" style="margin-bottom:16px">
+      <div class="ring" id="ring"><div class="ring-in"><b id="ringPct">0%</b><span>覆盖率</span></div></div>
+      <div class="hero-info">
+        <h3 id="heroTitle">还没有导入清单</h3>
+        <div class="nums" id="heroNums"></div>
+        <div class="btn-row">
+          <button class="btn primary" onclick="go('quota')">去补缺漏（生成后端 / 下载额度）</button>
+          <button class="btn" onclick="go('assets')">回资产库调整绑定</button>
+        </div>
+      </div>
+    </div>
+    <div class="two-col" style="margin-bottom:16px">
+      <div class="card">
+        <h3>颜色覆盖</h3>
+        <p class="sub">清单里要求的主色，是否在绑定资产的颜色里出现</p>
+        <div class="chips" id="colorChips"></div>
+      </div>
+      <div class="card">
+        <h3>材质覆盖</h3>
+        <p class="sub">清单里要求的材质，是否在绑定资产的材质里出现</p>
+        <div class="chips" id="matChips"></div>
+      </div>
+    </div>
+    <div class="card" style="margin-bottom:16px">
+      <h3>分类统计</h3>
+      <p class="sub">后续场景搭建时，可按这里的类别分批导出入库</p>
+      <div id="catTable"></div>
+    </div>
+    <div class="card">
+      <div class="btn-row" style="justify-content:space-between;margin-bottom:10px">
+        <h3 style="margin:0">缺漏与待补清单</h3>
+        <div class="btn-row">
+          <span class="hint">提示词可直接复制到本地/云端生成模型或素材站搜索框</span>
+        </div>
+      </div>
+      <div id="gapList"></div>
+    </div>
+  </section>
+
+  <!-- ============ 04 来源与额度 ============ -->
+  <section class="page" id="page-quota">
+    <div class="page-head">
+      <div>
+        <h2>来源与额度</h2>
+        <p>管理免费素材站的账号与每日下载限额；把剩余缺漏交给本地部署、云服务器自部署或第三方平台的生成模型补全，系统自动登记额度并入库。</p>
+      </div>
+    </div>
+    <div class="two-col">
+      <div class="stack">
+        <div class="card">
+          <h3>素材站账号与今日下载额度</h3>
+          <p class="sub">每个账号单独记每日上限（常见 10 或 30），今天已下多少一目了然，超限会拦住。</p>
+          <div id="accountList"></div>
+          <div class="two-col" style="gap:8px;margin-top:12px;border-top:1px dashed #e3e8e6;padding-top:12px">
+            <div><label class="f">站点名</label><input id="acc-site" placeholder="如：BlenderKit / Sketchfab"></div>
+            <div><label class="f">账号备注名</label><input id="acc-name" placeholder="如：账号A"></div>
+            <div><label class="f">每日下载上限</label><input id="acc-limit" type="number" min="1" value="10"></div>
+            <div style="display:flex;align-items:flex-end"><button class="btn primary" style="width:100%" onclick="addAccount()">添加账号</button></div>
+          </div>
+        </div>
+        <div class="card">
+          <h3>今日下载记录</h3>
+          <div id="downloadLog"></div>
+        </div>
+      </div>
+
+      <div class="stack">
+        <div class="card">
+          <h3>生成后端：本地 / 云服务器 / 第三方平台</h3>
+          <p class="sub">工作台不绑定某一个平台。可登记本地部署或云服务器自部署的模型（如 Hunyuan3D、TripoSR、TRELLIS），也可把 Tripo 等平台作为其中一种选择；本地与云服务器可将上限设为 0（不限次数）。</p>
+          <div id="generatorList"></div>
+          <div class="two-col" style="gap:8px;margin-top:12px;border-top:1px dashed #e3e8e6;padding-top:12px">
+            <div><label class="f">后端名称</label><input id="g-name" placeholder="如：本地 Hunyuan3D"></div>
+            <div><label class="f">类型</label><select id="g-kind"><option value="local">本地部署</option><option value="cloud">云服务器自部署</option><option value="saas">第三方平台（如 Tripo）</option></select></div>
+            <div><label class="f">模型 / 工具</label><input id="g-model" placeholder="如 Hunyuan3D / TripoSR / Tripo"></div>
+            <div><label class="f">每日上限（0 = 不限）</label><input id="g-limit" type="number" min="0" value="0"></div>
+            <div style="grid-column:1 / -1"><label class="f">服务地址 / 本地命令（可选）</label><input id="g-endpoint" placeholder="http://127.0.0.1:8080 或本地启动脚本路径"></div>
+            <div><label class="f">备注</label><input id="g-note" placeholder="显卡 / 环境 / 输出目录等"></div>
+            <div style="display:flex;align-items:flex-end"><button class="btn primary" style="width:100%" onclick="addGenerator()">添加后端</button></div>
+          </div>
+          <div class="btn-row" style="margin-top:10px">
+            <span class="hint">快速填入：</span>
+            <button class="btn small" onclick="fillGenPreset('local')">本地部署</button>
+            <button class="btn small" onclick="fillGenPreset('cloud')">云服务器</button>
+            <button class="btn small" onclick="fillGenPreset('saas')">Tripo 平台</button>
+          </div>
+        </div>
+        <div class="card">
+          <h3>缺漏补生成队列</h3>
+          <p class="sub">选择本次使用的生成后端，再对缺漏条目点“记为已生成并入库”：扣该后端 1 次额度（不限次数的后端不扣），自动新增一条 glb 资产并绑定到该条目。</p>
+          <div class="quota-big">
+            <span class="muted">本次使用后端</span>
+            <select id="genProvider" style="max-width:330px" onchange="currentProvider=this.value; updateProviderNote()"></select>
+            <span class="tag accent" id="genProviderNote"></span>
+          </div>
+          <div id="genQueue"></div>
+          <div class="btn-row" style="margin-top:10px">
+            <button class="btn small" onclick="undoGen()">撤销最近一次登记</button>
+            <span class="hint">撤销只回退额度并移除对应生成资产，不删已有资产</span>
+          </div>
+        </div>
+        <div class="card">
+          <h3>今日生成记录</h3>
+          <div id="genLog"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+let S = null;
+let currentProvider = '';
+let assetTimer = null;
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pct = x => Math.round((x || 0) * 100) + '%';
+
+function toast(msg, isErr){
+  const el = $('toast');
+  el.textContent = msg;
+  el.className = 'toast show' + (isErr ? ' err' : '');
+  clearTimeout(el._t);
+  el._t = setTimeout(() => { el.className = 'toast'; }, 2600);
+}
+
+async function api(path, body){
+  try{
+    const res = await fetch(path, body === undefined ? {cache:'no-store'} : {
+      method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body)
+    });
+    const data = await res.json();
+    if(!res.ok || !data.ok){ throw new Error(data.error || ('请求失败 ' + res.status)); }
+    return data;
+  }catch(e){
+    toast(e.message || '网络错误', true);
+    throw e;
+  }
+}
+
+async function post(path, body, okMsg){
+  try{
+    const data = await api(path, body);
+    if(okMsg) toast(okMsg);
+    apply(data);
+    return data;
+  }catch(e){ return null; }
+}
+
+function apply(data){
+  S = data;
+  renderAll();
+}
+
+function renderAll(){
+  if(!S) return;
+  $('projectName').textContent = (S.state.project || 'AssetPrep') + ' 工作台';
+  fillStaticSelects();
+  renderReq();
+  renderAssetFormSelects();
+  renderAssetTable();
+  renderCheck();
+  renderQuota();
+  renderCompat();
+}
+
+function fillStaticSelects(){
+  const cats = S.meta.categories;
+  const opts = (list) => '<option value=""></option>' + list.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
+  const nqCat = $('nq-cat');
+  if(nqCat.options.length !== cats.length + 1){ nqCat.innerHTML = cats.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join(''); }
+  const aCat = $('a-cat');
+  if(aCat.options.length !== cats.length + 1){ aCat.innerHTML = cats.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join(''); }
+  const aFmt = $('a-fmt');
+  if(aFmt.options.length !== S.meta.formats.length){ aFmt.innerHTML = S.meta.formats.map(f => `<option value="${esc(f)}">${esc(f)}</option>`).join(''); }
+  const asCat = $('asCat');
+  if(asCat.options.length !== cats.length + 1){
+    asCat.innerHTML = '<option value="">全部类别</option>' + cats.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
+  }
+  const aReq = $('a-req');
+  const reqHtml = '<option value="">暂不绑定</option>' + S.state.checklist.map(r => `<option value="${esc(r.id)}">${esc(r.name)}（${esc(r.id)}）</option>`).join('');
+  const prev = aReq.value;
+  aReq.innerHTML = reqHtml;
+  if(prev) aReq.value = prev;
+}
+
+function reqOptions(cur){
+  return '<option value="">未归属</option>' + S.state.checklist.map(r =>
+    `<option value="${esc(r.id)}"${r.id === cur ? ' selected' : ''}>${esc(r.name)} · ${esc(r.id)}</option>`).join('');
+}
+
+/* ---------------- 01 清单 ---------------- */
+function renderReq(){
+  const r = S.report;
+  $('reqStats').innerHTML = `
+    <div class="stat"><div class="k">清单条目</div><div class="v">${r.total}<small>条</small></div></div>
+    <div class="stat"><div class="k">需要总数量</div><div class="v">${r.need_qty_total}<small>件</small></div></div>
+    <div class="stat"><div class="k">已覆盖</div><div class="v" style="color:var(--ok)">${r.covered}<small>条</small></div></div>
+    <div class="stat"><div class="k">待补（部分+缺漏）</div><div class="v" style="color:${(r.partial + r.missing) ? 'var(--warn)' : 'var(--ok)'}">${r.partial + r.missing}<small>条</small></div></div>`;
+  $('reqCount').textContent = `共 ${r.total} 条，已绑定 ${r.rows.filter(x => x.linked.length).length} 条`;
+  if(!S.state.checklist.length){
+    $('reqTable').innerHTML = '<div class="empty">还没有清单。左侧粘贴上级清单并点「追加导入」，或点「填入示例」先体验流程。</div>';
+    return;
+  }
+  const catOpts = (cur) => S.meta.categories.map(c => `<option value="${esc(c)}"${c === cur ? ' selected' : ''}>${esc(c)}</option>`).join('');
+  const statusTag = st => st === 'covered' ? '<span class="tag ok">已覆盖</span>' : st === 'partial' ? '<span class="tag warn">部分</span>' : '<span class="tag bad">缺漏</span>';
+  $('reqTable').innerHTML = `<div class="table-wrap"><table class="t">
+    <thead><tr><th style="width:32px">#</th><th style="min-width:130px">名称</th><th class="w-56">数量</th><th class="w-110">类别</th><th class="w-110">颜色</th><th class="w-110">材质</th><th class="w-90">格式</th><th style="min-width:120px">备注</th><th class="w-70">状态</th><th class="w-40"></th></tr></thead>
+    <tbody>${S.report.rows.map((row, i) => {
+      const q = row.req;
+      return `<tr>
+        <td class="c muted">${i + 1}</td>
+        <td><input value="${esc(q.name)}" onchange="updateReq('${esc(q.id)}','name',this.value)"></td>
+        <td><input type="number" min="1" value="${esc(q.qty)}" onchange="updateReq('${esc(q.id)}','qty',this.value)"></td>
+        <td><select onchange="updateReq('${esc(q.id)}','category',this.value)">${catOpts(q.category)}</select></td>
+        <td><input value="${esc(q.color)}" placeholder="如 黑/木色" onchange="updateReq('${esc(q.id)}','color',this.value)"></td>
+        <td><input value="${esc(q.material)}" placeholder="如 金属" onchange="updateReq('${esc(q.id)}','material',this.value)"></td>
+        <td><input value="${esc(q.format)}" placeholder="默认" onchange="updateReq('${esc(q.id)}','format',this.value)"></td>
+        <td><input value="${esc(q.note)}" onchange="updateReq('${esc(q.id)}','note',this.value)"></td>
+        <td class="c">${statusTag(row.status)}</td>
+        <td class="c"><button class="btn link small" onclick="deleteReq('${esc(q.id)}')">删除</button></td>
+      </tr>`;
+    }).join('')}</tbody></table></div>`;
+}
+
+function fillSample(){ $('pasteBox').value = S.meta.sample; }
+
+async function doImport(replace){
+  const text = $('pasteBox').value;
+  if(!text.trim()){ toast('请先粘贴清单内容', true); return; }
+  if(replace && S.state.checklist.length && !confirm('覆盖导入会清空现有清单（资产保留但会解绑），确定吗？')) return;
+  const d = await post('/api/checklist', {action:'import', text, replace: !!replace});
+  if(d){ $('pasteBox').value = ''; toast(replace ? '已覆盖导入清单' : '已追加导入清单'); }
+}
+
+function updateReq(id, field, value){
+  post('/api/checklist', {action:'update', id, patch:{[field]: value}});
+}
+function deleteReq(id){
+  if(!confirm('删除这条清单？已绑定到它的资产会变为未归属。')) return;
+  post('/api/checklist', {action:'delete', id}, '已删除');
+}
+function addReq(){
+  const name = $('nq-name').value.trim();
+  if(!name){ toast('请填写名称', true); return; }
+  post('/api/checklist', {
+    action:'new', name, qty: $('nq-qty').value, category: $('nq-cat').value,
+    color: $('nq-color').value, material: $('nq-mat').value, format: $('nq-fmt').value
+  }, '已添加条目').then(d => {
+    if(d){ $('nq-name').value = ''; $('nq-qty').value = 1; $('nq-color').value = ''; $('nq-mat').value = ''; $('nq-fmt').value = ''; }
+  });
+}
+
+/* ---------------- 02 资产库 ---------------- */
+function renderAssetFormSelects(){
+  const aReq = $('a-req');
+  const prev = aReq.value;
+  aReq.innerHTML = '<option value="">暂不绑定</option>' + S.state.checklist.map(r => `<option value="${esc(r.id)}">${esc(r.name)}（${esc(r.id)}）</option>`).join('');
+  if(prev) aReq.value = prev;
+}
+
+function renderAssetTable(){
+  if(!S) return;
+  const q = ($('asQ').value || '').trim().toLowerCase();
+  const cat = $('asCat').value;
+  const bind = $('asBind').value;
+  const reqMap = {}; S.state.checklist.forEach(r => reqMap[r.id] = r.name);
+  const list = S.state.assets.filter(a => {
+    if(cat && a.category !== cat) return false;
+    if(bind === 'bound' && !a.req_id) return false;
+    if(bind === 'free' && a.req_id) return false;
+    if(q){
+      const hay = [a.name, a.color, a.material, a.source, a.note, a.req_id ? reqMap[a.req_id] : ''].join(' ').toLowerCase();
+      if(!hay.includes(q)) return false;
+    }
+    return true;
+  }).slice().reverse();
+  $('assetCount').textContent = `显示 ${list.length} / 共 ${S.state.assets.length} 条`;
+  if(!S.state.assets.length){
+    $('assetTable').innerHTML = '<div class="empty">资产库为空。上方手动登记一条，或输入本地文件夹路径批量扫描。</div>';
+    return;
+  }
+  if(!list.length){
+    $('assetTable').innerHTML = '<div class="empty">没有符合筛选条件的资产。</div>';
+    return;
+  }
+  const catOpts = cur => S.meta.categories.map(c => `<option value="${esc(c)}"${c === cur ? ' selected' : ''}>${esc(c)}</option>`).join('');
+  const fmtOpts = cur => S.meta.formats.map(f => `<option value="${esc(f)}"${f === cur ? ' selected' : ''}>${esc(f)}</option>`).join('');
+  $('assetTable').innerHTML = `<div class="table-wrap"><table class="t">
+    <thead><tr><th style="min-width:150px">资产名称</th><th class="w-110">类别</th><th class="w-90">颜色</th><th class="w-90">材质</th><th class="w-70">格式</th><th class="w-56">数量</th><th style="min-width:100px">来源</th><th style="min-width:150px">归属清单条目</th><th class="w-40"></th></tr></thead>
+    <tbody>${list.map(a => `<tr>
+      <td><input value="${esc(a.name)}" title="${esc(a.path || a.name)}" onchange="updateAsset('${esc(a.id)}','name',this.value)"></td>
+      <td><select onchange="updateAsset('${esc(a.id)}','category',this.value)">${catOpts(a.category)}</select></td>
+      <td><input value="${esc(a.color)}" onchange="updateAsset('${esc(a.id)}','color',this.value)"></td>
+      <td><input value="${esc(a.material)}" onchange="updateAsset('${esc(a.id)}','material',this.value)"></td>
+      <td><select onchange="updateAsset('${esc(a.id)}','format',this.value)">${fmtOpts(a.format)}</select></td>
+      <td><input type="number" min="1" value="${esc(a.qty)}" onchange="updateAsset('${esc(a.id)}','qty',this.value)"></td>
+      <td><input value="${esc(a.source)}" onchange="updateAsset('${esc(a.id)}','source',this.value)"></td>
+      <td><select onchange="updateAsset('${esc(a.id)}','req_id',this.value)">${reqOptions(a.req_id)}</select></td>
+      <td class="c"><button class="btn link small" onclick="deleteAsset('${esc(a.id)}')">删除</button></td>
+    </tr>`).join('')}</tbody></table></div>`;
+}
+
+function addAsset(){
+  const name = $('a-name').value.trim();
+  if(!name){ toast('请填写资产名称', true); return; }
+  post('/api/asset', {
+    action:'new', name, category: $('a-cat').value, color: $('a-color').value,
+    material: $('a-mat').value, format: $('a-fmt').value, qty: $('a-qty').value,
+    source: $('a-source').value, req_id: $('a-req').value
+  }, '已添加资产').then(d => {
+    if(d){ $('a-name').value = ''; $('a-color').value = ''; $('a-mat').value = ''; $('a-source').value = ''; $('a-qty').value = 1; }
+  });
+}
+function updateAsset(id, field, value){
+  post('/api/asset', {action:'update', id, patch:{[field]: value}});
+}
+function deleteAsset(id){
+  if(!confirm('从资产库删除这条资产？')) return;
+  post('/api/asset', {action:'delete', id}, '已删除');
+}
+async function scanFolder(){
+  const path = $('scanPath').value.trim();
+  if(!path){ toast('请填写本地文件夹路径', true); return; }
+  const d = await post('/api/scan', {path});
+  if(d){ toast(`扫描完成：新增 ${d.added} 个资产` + (d.truncated ? '（超过 500 个已截断）' : '')); }
+}
+async function autoBind(){
+  const d = await post('/api/auto_bind', {});
+  if(d) toast(d.bound ? `已按名称自动绑定 ${d.bound} 条资产` : '没有可自动绑定的资产（名称需与清单条目互相包含）');
+}
+
+/* ---------------- 03 覆盖与缺漏 ---------------- */
+function renderCheck(){
+  const r = S.report;
+  const p = Math.round(r.coverage * 100);
+  $('ring').style.setProperty('--p', p);
+  $('ringPct').textContent = p + '%';
+  if(!r.total){
+    $('heroTitle').textContent = '还没有导入清单';
+    $('heroNums').innerHTML = '请先到「01 资产清单」导入上级给的需求清单。';
+  }else{
+    $('heroTitle').textContent = r.covered === r.total ? '清单已全部覆盖，可以进入分类入库与场景搭建' : `还有 ${r.total - r.covered} 条待补齐`;
+    $('heroNums').innerHTML = `共 <b>${r.total}</b> 条：已覆盖 <b>${r.covered}</b>，部分覆盖 <b>${r.partial}</b>，缺漏 <b>${r.missing}</b>；需要 <b>${r.need_qty_total}</b> 件，已绑定 <b>${r.linked_qty_total}</b> 件。`;
+  }
+  const chip = (title, d) => {
+    const cls = d.covered ? 'yes' : 'no';
+    return `<span class="chip ${cls}" title="需求 ${d.required} 条，已覆盖 ${d.covered_count} 条"><span class="dot"></span>${esc(title)}</span>`;
+  };
+  $('colorChips').innerHTML = r.colors.length ? r.colors.map(c => chip(c.name, c)).join('') : '<span class="hint">清单里没有填颜色要求；填了之后这里会按颜色显示是否覆盖。</span>';
+  $('matChips').innerHTML = r.materials.length ? r.materials.map(c => chip(c.name, c)).join('') : '<span class="hint">清单里没有填材质要求；填了之后这里会按材质显示是否覆盖。</span>';
+
+  if(!r.categories.length){
+    $('catTable').innerHTML = '<div class="empty">暂无分类统计数据。</div>';
+  }else{
+    $('catTable').innerHTML = `<div class="table-wrap"><table class="t">
+      <thead><tr><th>类别</th><th class="right">清单条目</th><th class="right">已覆盖</th><th class="right">部分</th><th class="right">缺漏</th><th class="right">资产库已有</th><th>进度</th></tr></thead>
+      <tbody>${r.categories.map(c => {
+        const pctv = c.req_count ? Math.round(c.covered / c.req_count * 100) : 0;
+        return `<tr><td><b>${esc(c.name)}</b></td><td class="num">${c.req_count}</td><td class="num">${c.covered}</td><td class="num">${c.partial}</td><td class="num">${c.missing}</td><td class="num">${c.asset_count}</td>
+        <td style="min-width:120px"><div class="bar"><i style="width:${pctv}%"></i></div></td></tr>`;
+      }).join('')}</tbody></table></div>`;
+  }
+
+  const gaps = r.rows.filter(x => x.status !== 'covered').sort((a, b) => (a.status === 'missing' ? -1 : 1) - (b.status === 'missing' ? -1 : 1));
+  if(!r.total){
+    $('gapList').innerHTML = '<div class="empty">导入清单后，这里会列出每条缺什么。</div>';
+  }else if(!gaps.length){
+    $('gapList').innerHTML = '<div class="empty">全部条目都已覆盖。可以到「02 资产库」导出资产库 CSV，按类别进入场景搭建。</div>';
+  }else{
+    $('gapList').innerHTML = gaps.map((row, i) => {
+      const q = row.req;
+      const tag = row.status === 'missing' ? '<span class="tag bad">缺漏</span>' : '<span class="tag warn">部分覆盖</span>';
+      const linked = row.linked.length ? `<div class="gap-linked">${row.linked.map(a => `<span class="chip"><span class="dot"></span>${esc(a.name)} · ${esc(a.format)} · ${esc(a.color || '未填色')} · ${esc(a.material || '未填材质')} ×${a.qty}</span>`).join('')}</div>` : '';
+      return `<div class="gap">
+        <div class="gap-head"><b>${esc(q.name)}</b>${tag}
+          <span class="tag neutral">${esc(q.category || '其他')}</span>
+          <span class="muted" style="font-size:12px">${esc(q.color || '不限色')} / ${esc(q.material || '不限材质')} / 格式 ${esc(row.allowed_formats.join(' 或 '))}</span>
+          <span class="gap-meta">${esc(q.id)} · 已有 ${row.linked_qty} / 需要 ${row.need_qty}</span>
+        </div>
+        <div class="gap-issues">${row.issues.map(esc).join('；')}</div>
+        ${linked}
+        <div class="gap-prompt" id="prompt-${esc(row.req.id)}">${esc(row.prompt)}</div>
+        <div class="btn-row" style="margin-top:8px">
+          <button class="btn small" onclick="copyPrompt('prompt-${esc(row.req.id)}')">复制提示词</button>
+          <button class="btn small" onclick="quickGenerate('${esc(q.id)}')">用模型生成并入库</button>
+          <button class="btn small" onclick="go('quota')">选择生成后端 / Tripo 等平台</button>
+          <button class="btn small" onclick="go('assets')">去资产库绑定已有资产</button>
+        </div>
+      </div>`;
+    }).join('');
+  }
+}
+
+function copyPrompt(id){
+  const el = $(id);
+  if(!el) return;
+  const text = el.textContent;
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(() => toast('提示词已复制')).catch(() => fallbackCopy(text));
+  }else fallbackCopy(text);
+}
+function fallbackCopy(text){
+  const ta = document.createElement('textarea');
+  ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+  document.body.appendChild(ta); ta.select();
+  try{ document.execCommand('copy'); toast('提示词已复制'); }catch(e){ toast('复制失败，请手动选中复制', true); }
+  document.body.removeChild(ta);
+}
+
+/* ---------------- 04 来源与额度 ---------------- */
+function renderQuota(){
+  const r = S.report;
+  if(!S.state.accounts.length){
+    $('accountList').innerHTML = '<div class="empty">还没有添加素材站账号。填下面的表单加一个，每日上限按站点规则填（例如 10 或 30）。</div>';
+  }else{
+    $('accountList').innerHTML = S.report.accounts.map(a => {
+      const lim = a.daily_limit || 0, used = a.used_today || 0;
+      const w = lim ? Math.min(100, Math.round(used / lim * 100)) : 0;
+      const full = used >= lim;
+      return `<div class="acc-card">
+        <div class="acc-top"><b>${esc(a.site)}</b><span class="tag neutral">${esc(a.name)}</span>${full ? '<span class="tag bad">今日已满</span>' : `<span class="tag ok">剩余 ${a.remaining}</span>`}<span class="gap-meta">${esc(a.id)}</span></div>
+        <div class="acc-nums"><span>上限 <b>${lim}</b></span><span>已用 <b>${used}</b></span><span>还可下载 <b>${a.remaining}</b></span></div>
+        <div class="bar"><i class="${full ? 'full' : ''}" style="width:${w}%"></i></div>
+        <div class="acc-dl">
+          <input id="dl-item-${esc(a.id)}" placeholder="下载的资产（如 办公桌）">
+          <input id="dl-qty-${esc(a.id)}" type="number" min="1" value="1" title="数量">
+          <input id="dl-note-${esc(a.id)}" placeholder="备注 / 关联条目">
+          <button class="btn small primary" onclick="recordDownload('${esc(a.id)}')">记一次</button>
+        </div>
+        <div class="btn-row" style="margin-top:8px">
+          <button class="btn link small" onclick="deleteAccount('${esc(a.id)}')">删除该账号</button>
+        </div>
+      </div>`;
+    }).join('');
+  }
+  const today = r.date;
+  const logs = (S.state.downloads || []).filter(d => d.date === today).slice().reverse();
+  if(!logs.length){
+    $('downloadLog').innerHTML = '<div class="empty">今天还没有下载记录。</div>';
+  }else{
+    const accName = {}; S.state.accounts.forEach(a => accName[a.id] = a.site + ' / ' + a.name);
+    $('downloadLog').innerHTML = `<div class="table-wrap"><table class="t"><thead><tr><th>账</th><th>资产</th><th class="w-56">数量</th><th>备注</th></tr></thead><tbody>${logs.map(l =>
+      `<tr><td>${esc(accName[l.account_id] || l.site || '')}</td><td>${esc(l.item)}</td><td class="c">${l.qty}</td><td>${esc(l.note || '')}</td></tr>`).join('')}</tbody></table></div>`;
+  }
+
+  const KIND_LABEL = {local:'本地部署', cloud:'云服务器自部署', saas:'第三方平台'};
+  const glist = r.generators || [];
+
+  // 生成后端列表
+  if(!glist.length){
+    $('generatorList').innerHTML = '<div class="empty">还没有生成后端。可以添加本地部署或云服务器自部署的自有模型，也可以把 Tripo 平台作为其中一种选择。</div>';
+  }else{
+    $('generatorList').innerHTML = glist.map(g => {
+      const kind = KIND_LABEL[g.kind] || '生成后端';
+      const tag = g.unlimited ? '<span class="tag ok">不限次数</span>' : (g.remaining <= 0 ? '<span class="tag bad">今日已满</span>' : `<span class="tag ok">剩余 ${g.remaining}</span>`);
+      const ep = g.endpoint ? (/^https?:\/\//.test(g.endpoint) ? `<a href="${esc(g.endpoint)}" target="_blank" rel="noopener">${esc(g.endpoint)}</a>` : `<span class="mono">${esc(g.endpoint)}</span>`) : '<span class="muted">未填服务地址/命令</span>';
+      const bar = g.unlimited ? '' : `<div class="bar" style="margin-bottom:7px"><i class="${g.remaining <= 0 ? 'full' : ''}" style="width:${g.daily_limit ? Math.min(100, Math.round(g.used_today / g.daily_limit * 100)) : 0}%"></i></div>`;
+      return `<div class="acc-card">
+        <div class="acc-top"><b>${esc(g.name)}</b><span class="tag neutral">${esc(kind)}</span><span class="tag accent">${esc(g.model || '未填模型')}</span>${tag}<span class="gap-meta">${esc(g.id)}</span></div>
+        <div class="acc-nums"><span>今日已用 <b>${g.used_today}</b></span><span>${g.unlimited ? '次数 <b>不限</b>' : `每日上限 <b>${g.daily_limit}</b>`}</span><span>${g.unlimited ? '剩余 <b>不限</b>' : `剩余 <b>${g.remaining}</b>`}</span></div>
+        ${bar}
+        <div class="hint" style="word-break:break-all">服务/命令：${ep}${g.note ? ' · ' + esc(g.note) : ''}</div>
+        <div class="btn-row" style="margin-top:6px">
+          ${g.unlimited ? '' : `<label class="hint" style="display:inline-flex;align-items:center;gap:5px">每日上限 <input type="number" min="0" value="${g.daily_limit}" style="width:70px;padding:3px 6px" onchange="updateGeneratorLimit('${esc(g.id)}', this.value)"></label>`}
+          <button class="btn link small" onclick="deleteGenerator('${esc(g.id)}')">删除该后端</button>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  // 选择后端（保留当前选择；若失效或已满且另有可用后端，则自动切换）
+  const cur = glist.find(g => g.id === currentProvider);
+  const anyOk = glist.some(g => g.unlimited || (g.remaining || 0) > 0);
+  if(!cur || (!(cur.unlimited || (cur.remaining || 0) > 0) && anyOk)){
+    const okList = glist.filter(g => g.unlimited || (g.remaining || 0) > 0);
+    const pool = okList.length ? okList : glist;
+    const pref = pool.find(g => g.kind === 'local') || pool.find(g => g.kind === 'cloud') || pool[0];
+    currentProvider = pref ? pref.id : '';
+  }
+  const sel = $('genProvider');
+  if(!glist.length){
+    sel.innerHTML = '<option value="">暂无生成后端</option>';
+  }else{
+    sel.innerHTML = glist.map(g => {
+      const status = g.unlimited ? '不限次数' : (g.remaining <= 0 ? '今日已满' : `剩余 ${g.remaining}`);
+      return `<option value="${esc(g.id)}"${g.id === currentProvider ? ' selected' : ''}>${esc(g.name)} · ${esc(KIND_LABEL[g.kind] || '')} · ${status}</option>`;
+    }).join('');
+  }
+  if(currentProvider) sel.value = currentProvider;
+
+  // 缺漏补生成队列
+  const q = r.gen_queue;
+  const curGen = glist.find(g => g.id === currentProvider);
+  const providerUsable = curGen && (curGen.unlimited || (curGen.remaining || 0) > 0);
+  if(!q.length){
+    $('genQueue').innerHTML = '<div class="empty">当前没有缺漏条目需要模型补生成。</div>';
+  }else if(!glist.length){
+    $('genQueue').innerHTML = '<div class="empty">请先在上方添加一个生成后端（本地部署、云服务器自部署或第三方平台），再把缺漏条目交给它补生成。</div>';
+  }else{
+    $('genQueue').innerHTML = q.map(item => `<div class="gen-row">
+      <div class="th"><b>${esc(item.name)}</b><span class="tag neutral">${esc(item.category || '其他')}</span><span class="gap-meta">${esc(item.req_id)}</span></div>
+      <div class="tp">${esc(item.prompt)}</div>
+      <div class="tf">
+        <input id="gen-note-${esc(item.req_id)}" placeholder="备注（可选，如生成编号 / 文件名）">
+        <button class="btn small primary gen-btn" onclick="genFor('${esc(item.req_id)}')" ${providerUsable ? '' : 'disabled'}>记为已生成并入库</button>
+      </div>
+    </div>`).join('');
+  }
+  updateProviderNote();
+
+  const gensToday = (S.state.gens || []).filter(g => g.date === today).slice().reverse();
+  if(!gensToday.length){
+    $('genLog').innerHTML = '<div class="empty">今天还没有生成记录。</div>';
+  }else{
+    const pmap = {}; glist.forEach(g => pmap[g.id] = g.name);
+    $('genLog').innerHTML = `<div class="table-wrap"><table class="t"><thead><tr><th>条目</th><th>生成后端</th><th>备注</th><th>状态</th></tr></thead><tbody>${gensToday.map(g =>
+      `<tr><td>${esc(g.name)}</td><td>${esc(pmap[g.provider_id] || g.provider_name || '已删除后端')}</td><td>${esc(g.note || '')}</td><td class="c"><span class="tag ok">已入库 glb</span></td></tr>`).join('')}</tbody></table></div>`;
+  }
+}
+
+function updateProviderNote(){
+  if(!S) return;
+  const list = S.report.generators || [];
+  const g = list.find(x => x.id === $('genProvider').value);
+  const noteEl = $('genProviderNote');
+  if(!g){ noteEl.textContent = '未选择'; noteEl.className = 'tag bad'; }
+  else if(g.unlimited){ noteEl.textContent = '不限次数'; noteEl.className = 'tag ok'; }
+  else if(g.remaining <= 0){ noteEl.textContent = '今日已满'; noteEl.className = 'tag bad'; }
+  else { noteEl.textContent = `今日剩余 ${g.remaining} 次`; noteEl.className = 'tag accent'; }
+  const usable = g && (g.unlimited || g.remaining > 0);
+  document.querySelectorAll('.gen-btn').forEach(btn => { btn.disabled = !usable; });
+}
+
+function fillGenPreset(kind){
+  $('g-kind').value = kind;
+  if(kind === 'local'){
+    $('g-name').value = '本地部署模型';
+    $('g-model').value = '';
+    $('g-model').placeholder = '如 Hunyuan3D / TripoSR / TRELLIS';
+    $('g-limit').value = '0';
+    $('g-endpoint').value = '';
+    $('g-endpoint').placeholder = '如 python serve_local.py 或 http://127.0.0.1:8080';
+    $('g-note').placeholder = '本机显卡 / 输出目录 / 启动脚本';
+  }else if(kind === 'cloud'){
+    $('g-name').value = '云服务器模型';
+    $('g-model').value = '';
+    $('g-model').placeholder = '如 Hunyuan3D / TRELLIS';
+    $('g-limit').value = '0';
+    $('g-endpoint').value = '';
+    $('g-endpoint').placeholder = '如 http://你的云服务器IP:8080';
+    $('g-note').placeholder = 'GPU 实例 / 鉴权方式 / 输出目录';
+  }else{
+    $('g-name').value = 'Tripo 平台';
+    $('g-model').value = 'Tripo';
+    $('g-limit').value = '13';
+    $('g-endpoint').value = 'https://www.tripo3d.ai';
+    $('g-note').placeholder = '平台免费额度每日 13 个模型';
+  }
+}
+
+function addGenerator(){
+  const name = $('g-name').value.trim();
+  if(!name){ toast('请填写生成后端名称', true); return; }
+  post('/api/generator', {
+    action: 'new', name, kind: $('g-kind').value, model: $('g-model').value,
+    endpoint: $('g-endpoint').value, daily_limit: $('g-limit').value, note: $('g-note').value
+  }, '已添加生成后端').then(d => {
+    if(d){
+      const created = d.generator;
+      if(created) currentProvider = created.id;
+      ['g-name', 'g-model', 'g-endpoint', 'g-note'].forEach(id => $(id).value = '');
+      $('g-limit').value = '0';
+      renderQuota();
+    }
+  });
+}
+function updateGeneratorLimit(id, val){
+  post('/api/generator', {action: 'update', id, patch: {daily_limit: val}}, '已更新该后端每日上限');
+}
+function deleteGenerator(id){
+  if(!confirm('删除这个生成后端？已登记的生成记录与生成资产会保留。')) return;
+  post('/api/generator', {action: 'delete', id}, '已删除生成后端');
+}
+
+function genFor(reqId){
+  const g = (S.report.generators || []).find(x => x.id === currentProvider);
+  if(!g){ toast('请先添加并选择一个生成后端', true); return; }
+  if(!(g.unlimited || g.remaining > 0)){ toast(`「${g.name}」今日额度已用完，请切换其他后端`, true); return; }
+  const noteEl = $('gen-note-' + reqId);
+  const note = noteEl ? noteEl.value : '';
+  post('/api/generate', {action: 'generate', provider_id: currentProvider, req_id: reqId, note},
+       `已用「${g.name}」登记生成，并新增 glb 资产`);
+}
+
+function quickGenerate(reqId){
+  const list = S.report.generators || [];
+  const ok = list.filter(g => g.unlimited || g.remaining > 0);
+  if(!ok.length){
+    toast('没有可用的生成后端：请到「04 来源与额度」添加本地、云服务器或 Tripo 后端', true);
+    return;
+  }
+  const g = ok.find(x => x.kind === 'local') || ok.find(x => x.kind === 'cloud') || ok[0];
+  const note = '第 3 页快速登记';
+  post('/api/generate', {action: 'generate', provider_id: g.id, req_id: reqId, note},
+       `已用「${g.name}」登记生成，并新增 glb 资产`);
+}
+
+function undoGen(){
+  if(!confirm('撤销今天最近一次生成登记？会回退 1 次额度并移除对应生成资产。')) return;
+  post('/api/generate', {action:'undo_last'}, '已撤销最近一次登记');
+}
+
+async function addAccount(){
+  const site = $('acc-site').value.trim();
+  if(!site){ toast('请填写站点名', true); return; }
+  const d = await post('/api/account', {action:'new', site, name: $('acc-name').value, daily_limit: $('acc-limit').value}, '已添加账号');
+  if(d){ $('acc-site').value = ''; $('acc-name').value = ''; }
+}
+function deleteAccount(id){
+  if(!confirm('删除该账号？它的下载记录也会一并清除。')) return;
+  post('/api/account', {action:'delete', id}, '已删除账号');
+}
+function recordDownload(accId){
+  const item = $('dl-item-' + accId).value.trim();
+  if(!item){ toast('请填写下载的资产名称', true); return; }
+  post('/api/download', {
+    account_id: accId, item, qty: $('dl-qty-' + accId).value, note: $('dl-note-' + accId).value
+  }, '已记录一次下载').then(d => {
+    if(d){
+      const el = $('dl-item-' + accId); if(el) el.value = '';
+      const nt = $('dl-note-' + accId); if(nt) nt.value = '';
+      const qt = $('dl-qty-' + accId); if(qt) qt.value = 1;
+    }
+  });
+}
+/* 生成后端与补生成函数见 renderQuota 下方 */
+
+/* ---------------- 兼容表 / 通用 ---------------- */
+function renderCompat(){
+  const rows = S.meta.compat;
+  $('compatTable').innerHTML = `<div class="table-wrap"><table class="t compat">
+    <thead><tr><th>格式</th><th>类型</th><th>Blender</th><th>UE5</th><th>Unity</th><th>Godot</th></tr></thead>
+    <tbody>${rows.map(r => `<tr><td><b>${esc(r.format)}</b></td><td>${esc(r.kind)}</td><td>${esc(r.Blender)}</td><td>${esc(r['UE5'])}</td><td>${esc(r.Unity)}</td><td>${esc(r.Godot)}</td></tr>`).join('')}</tbody>
+  </table></div>`;
+}
+
+async function resetAll(){
+  if(!confirm('清空整个工作台（清单、资产、账号、下载与生成记录）？此操作不可恢复。')) return;
+  try{ const d = await api('/api/reset', {}); toast('工作台已清空'); apply(d); }catch(e){}
+}
+
+/* ---------------- 路由 ---------------- */
+const PAGES = ['req', 'assets', 'check', 'quota'];
+function go(tab){ location.hash = '#' + tab; }
+function route(){
+  let tab = (location.hash || '#req').slice(1);
+  if(!PAGES.includes(tab)) tab = 'req';
+  PAGES.forEach(t => {
+    $('page-' + t).classList.toggle('active', t === tab);
+    document.querySelector(`.tab[data-tab="${t}"]`).classList.toggle('active', t === tab);
+  });
+  window.scrollTo({top:0, behavior:'instant'});
+}
+window.addEventListener('hashchange', route);
+
+(async function init(){
+  try{
+    const data = await api('/api/state');
+    apply(data);
+    route();
+  }catch(e){
+    $('page-req').innerHTML = `<div class="card"><h3>无法连接本地服务</h3><p>请确认已通过 启动.bat 或 python app.py 启动工作台，然后刷新页面。</p></div>`;
+  }
+})();
+</script>
+</body>
+</html>
