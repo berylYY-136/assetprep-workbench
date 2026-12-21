@@ -14,7 +14,7 @@ sys.path.insert(0, str(BASE))
 from core import store, check  # noqa: E402
 
 WEB = BASE / "web"
-SERVER_NAME = "AssetPrep/1.0"
+SERVER_NAME = "AssetPrep/1.1"
 PORT = int(os.environ.get("ASSETPREP_PORT", "8765"))
 
 
@@ -120,6 +120,10 @@ class Handler(BaseHTTPRequestHandler):
 
     # ---------- POST ----------
     def do_POST(self):
+        with store.transaction():
+            return self._do_POST_transaction()
+
+    def _do_POST_transaction(self):
         u = urlparse(self.path)
         p = u.path
         try:
@@ -271,7 +275,10 @@ class Handler(BaseHTTPRequestHandler):
             if p == "/api/generate":
                 action = data.get("action") or "generate"
                 if action == "generate":
-                    gen, asset = check.generate(st, data.get("provider_id"), data.get("req_id"), data.get("note", ""))
+                    gen, asset = check.record_generated_asset(
+                        st, data.get("provider_id"), data.get("req_id"), data.get("note", ""),
+                        result=data.get("result"),
+                    )
                     store.save(st)
                     return self._json({**snapshot(), "gen": gen, "asset": asset})
                 if action == "undo_last":

@@ -684,8 +684,8 @@ function renderCheck(){
         <div class="gap-prompt" id="prompt-${esc(row.req.id)}">${esc(row.prompt)}</div>
         <div class="btn-row" style="margin-top:8px">
           <button class="btn small" onclick="copyPrompt('prompt-${esc(row.req.id)}')">复制提示词</button>
-          <button class="btn small" onclick="quickGenerate('${esc(q.id)}')">用模型生成并入库</button>
-          <button class="btn small" onclick="go('quota')">选择生成后端 / Tripo 等平台</button>
+          <button class="btn small" onclick="quickGenerate('${esc(q.id)}')">登记生成结果并入库</button>
+          <button class="btn small" onclick="go('quota')">选择生成渠道 / Tripo 等平台</button>
           <button class="btn small" onclick="go('assets')">去资产库绑定已有资产</button>
         </div>
       </div>`;

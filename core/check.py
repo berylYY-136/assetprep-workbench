@@ -524,8 +524,9 @@ def add_generator(state, data):
     return gen
 
 
-def generate(state, provider_id, req_id, note=""):
-    """登记一次由某个生成后端完成的模型生成，并自动入库、绑定需求。"""
+def record_generated_asset(state, provider_id, req_id, note="", result=None):
+    """登记外部生成结果，并自动计入额度、入库和绑定需求。"""
+    result = result if isinstance(result, dict) else {}
     provider = next((g for g in state.get("generators", []) if g.get("id") == provider_id), None)
     if not provider:
         raise ValueError("请先选择生成后端（本地 / 云服务器 / 平台）")
@@ -550,18 +551,24 @@ def generate(state, provider_id, req_id, note=""):
     }
     state.setdefault("gens", []).append(gen)
     asset = add_asset(state, {
-        "name": "生成-" + req["name"],
+        "name": str(result.get("name") or ("生成-" + req["name"])),
         "category": req.get("category", "其他"),
-        "color": req.get("color", ""),
-        "material": req.get("material", ""),
-        "format": "glb",
-        "qty": 1,
+        "color": result.get("color", req.get("color", "")),
+        "material": result.get("material", req.get("material", "")),
+        "format": result.get("format") or "glb",
+        "qty": result.get("qty") or 1,
         "source": provider.get("name", "模型") + " 生成",
+        "path": result.get("path", ""),
         "req_id": req_id,
         "note": "由「%s」生成并登记" % provider.get("name", "模型"),
     })
     gen["asset_id"] = asset["id"]
     return gen, asset
+
+
+def generate(state, provider_id, req_id, note="", result=None):
+    """兼容旧调用；新代码应使用 record_generated_asset。"""
+    return record_generated_asset(state, provider_id, req_id, note, result=result)
 
 
 # ---------------- CSV export ----------------
